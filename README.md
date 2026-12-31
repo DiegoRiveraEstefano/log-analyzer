@@ -119,3 +119,22 @@ Use with `-q` / `--query` in the CLI or `:` inside the TUI:
 | `c` | Reset all filters (or click `[↺ Reset (c)]` / any filter `×`) |
 | `e` | Open export modal (Logs or Frequency Report) |
 | `?` / `q` | Help overlay / quit |
+
+## CI/CD & Releases
+
+GitHub Actions workflows live in `.github/workflows/`:
+
+- **`ci.yml`** (on `push` / `pull_request` to `main` and manual dispatch):
+  - Checks `gofmt`, enforces Clean Architecture import boundaries, runs `go vet ./...` and `go test -race` with coverage.
+  - Cross-compiles `linux`, `darwin`, and `windows` (`amd64` and `arm64`).
+- **`release.yml`** (on `v*` tag push or manual `workflow_dispatch`):
+  - Runs `go vet` and `go test -race` before creating any tag.
+  - When dispatched manually, creates and pushes an annotated SemVer Git tag using either the selected `bump` (`patch`, `minor`, `major`) or an explicit `version` (e.g. `v1.0.0`), with optional `prerelease`.
+  - Cross-compiles all 6 targets with version metadata (`log-analyzer --version` / `log-analyzer version`), packages `.tar.gz` / `.zip` archives with `README.md` and `LICENSE`, generates `checksums.txt` (SHA-256), and publishes the GitHub Release.
+
+Create a release manually from GitHub **Actions → Release → Run workflow**, or by pushing a tag:
+
+```bash
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
