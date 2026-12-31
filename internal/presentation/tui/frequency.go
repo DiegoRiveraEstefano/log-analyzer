@@ -169,17 +169,18 @@ func renderTimeline(buckets []domain.TimelineBucket, width, height int, th theme
 	var spark strings.Builder
 	for _, b := range buckets {
 		if maxCount == 0 || b.Count == 0 {
-			spark.WriteRune('·')
+			spark.WriteString(th.barEmpty.Render("·"))
 			continue
 		}
-		idx := int(float64(b.Count) / float64(maxCount) * float64(len(blocks)-1))
+		ratio := float64(b.Count) / float64(maxCount)
+		idx := int(ratio * float64(len(blocks)-1))
 		if idx < 0 {
 			idx = 0
 		}
 		if idx >= len(blocks) {
 			idx = len(blocks) - 1
 		}
-		spark.WriteRune(blocks[idx])
+		spark.WriteString(gradientStyle(ratio, th).Render(string(blocks[idx])))
 	}
 	firstLabel := buckets[0].Label
 	lastLabel := buckets[len(buckets)-1].Label
@@ -187,7 +188,7 @@ func renderTimeline(buckets []domain.TimelineBucket, width, height int, th theme
 		th.sectionTitle.Render("TIMELINE"),
 		maxCount,
 		len(buckets),
-		th.barFill.Render(spark.String()),
+		spark.String(),
 		th.dimText.Render(firstLabel),
 		th.dimText.Render(lastLabel),
 	)
@@ -205,8 +206,26 @@ func renderBar(count, maxCount, width int, th theme) string {
 	if filled > width {
 		filled = width
 	}
-	return th.barFill.Render(strings.Repeat("█", filled)) +
-		th.barEmpty.Render(strings.Repeat("░", width-filled))
+	var b strings.Builder
+	for i := range filled {
+		ratio := float64(i+1) / float64(width)
+		b.WriteString(gradientStyle(ratio, th).Render("█"))
+	}
+	if filled < width {
+		b.WriteString(th.barEmpty.Render(strings.Repeat("░", width-filled)))
+	}
+	return b.String()
+}
+
+func gradientStyle(ratio float64, th theme) lipgloss.Style {
+	switch {
+	case ratio >= 0.8:
+		return th.barHigh
+	case ratio >= 0.5:
+		return th.barMid
+	default:
+		return th.barLow
+	}
 }
 
 func scrollStart(cursor, total, visible int) int {

@@ -1,16 +1,18 @@
 package tui
 
 import (
+	"charm.land/bubbles/v2/table"
+	"charm.land/bubbles/v2/textinput"
 	"charm.land/lipgloss/v2"
 	"github.com/DiegoRiveraEstefano/log-analyzer/internal/domain"
 )
 
 type theme struct {
-	header        lipgloss.Style
-	title         lipgloss.Style
-	meta          lipgloss.Style
-	tabActive     lipgloss.Style
-	tabInactive   lipgloss.Style
+	header           lipgloss.Style
+	title            lipgloss.Style
+	meta             lipgloss.Style
+	tabActive        lipgloss.Style
+	tabInactive      lipgloss.Style
 	chip             lipgloss.Style
 	chipSelected     lipgloss.Style
 	chipEmpty        lipgloss.Style
@@ -18,77 +20,90 @@ type theme struct {
 	resetBtnFocused  lipgloss.Style
 	resetBtnDisabled lipgloss.Style
 	filterBar        lipgloss.Style
-	pane          lipgloss.Style
-	paneFocused   lipgloss.Style
-	modal         lipgloss.Style
-	modalTitle    lipgloss.Style
-	sectionTitle  lipgloss.Style
-	statusBar     lipgloss.Style
-	statusOK      lipgloss.Style
-	statusErr     lipgloss.Style
-	selectedItem  lipgloss.Style
-	normalItem    lipgloss.Style
-	dimText       lipgloss.Style
-	barFill       lipgloss.Style
-	barEmpty      lipgloss.Style
-	keyHint       lipgloss.Style
-	valueLabel    lipgloss.Style
+	pane             lipgloss.Style
+	paneFocused      lipgloss.Style
+	modal            lipgloss.Style
+	modalTitle       lipgloss.Style
+	sectionTitle     lipgloss.Style
+	statusBar        lipgloss.Style
+	statusOK         lipgloss.Style
+	statusErr        lipgloss.Style
+	selectedItem     lipgloss.Style
+	normalItem       lipgloss.Style
+	dimText          lipgloss.Style
+	barFill          lipgloss.Style
+	barLow           lipgloss.Style
+	barMid           lipgloss.Style
+	barHigh          lipgloss.Style
+	barEmpty         lipgloss.Style
+	keyHint          lipgloss.Style
+	valueLabel       lipgloss.Style
 }
 
 func newTheme() theme {
-	accent := lipgloss.Color("#7C3AED")
-	accentSoft := lipgloss.Color("#A78BFA")
-	border := lipgloss.Color("#475569")
-	borderFocus := lipgloss.Color("#8B5CF6")
-	surface := lipgloss.Color("#1E293B")
-	text := lipgloss.Color("#F1F5F9")
-	muted := lipgloss.Color("#94A3B8")
-	green := lipgloss.Color("#22C55E")
-	red := lipgloss.Color("#EF4444")
+	bgSurface := lipgloss.Color("#161616")
+	bgModal := lipgloss.Color("#121212")
+	bgSubtle := lipgloss.Color("#242424")
+	bgSelect := lipgloss.Color("#263038")
+	border := lipgloss.Color("#3A3A3A")
+	borderFocus := lipgloss.Color("#6E8294")
+	text := lipgloss.Color("#CCCCCC")
+	textBright := lipgloss.Color("#ECECEC")
+	muted := lipgloss.Color("#7A7A7A")
+	accentSteel := lipgloss.Color("#7C9CB0")
+	sage := lipgloss.Color("#6C9E72")
+	amber := lipgloss.Color("#C9A252")
+	crimson := lipgloss.Color("#C45B5B")
+	crimsonBg := lipgloss.Color("#4A2020")
+	crimsonBgFocus := lipgloss.Color("#823030")
+
+	barLow := lipgloss.NewStyle().Foreground(sage)
+	barMid := lipgloss.NewStyle().Foreground(amber)
+	barHigh := lipgloss.NewStyle().Foreground(crimson)
 
 	return theme{
 		header: lipgloss.NewStyle().
-			Background(surface).
+			Background(bgSurface).
 			Foreground(text).
 			Padding(0, 1),
 		title: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(accentSoft),
+			Foreground(textBright),
 		meta: lipgloss.NewStyle().
 			Foreground(muted),
 		tabActive: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(lipgloss.Color("#FFFFFF")).
-			Background(accent).
+			Foreground(textBright).
+			Background(lipgloss.Color("#2B343D")).
 			Padding(0, 1),
 		tabInactive: lipgloss.NewStyle().
 			Foreground(muted).
 			Padding(0, 1),
 		chip: lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#FFFFFF")).
-			Background(lipgloss.Color("#334155")).
+			Foreground(lipgloss.Color("#D4D4D4")).
+			Background(bgSubtle).
 			Padding(0, 1),
 		chipSelected: lipgloss.NewStyle().
 			Bold(true).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Background(lipgloss.Color("#991B1B")).
+			Background(crimsonBgFocus).
 			Padding(0, 1),
 		chipEmpty: lipgloss.NewStyle().
 			Foreground(muted).
 			Italic(true),
 		resetBtn: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(lipgloss.Color("#FEE2E2")).
-			Background(lipgloss.Color("#7F1D1D")).
+			Foreground(lipgloss.Color("#E6C0C0")).
+			Background(crimsonBg).
 			Padding(0, 1),
 		resetBtnFocused: lipgloss.NewStyle().
 			Bold(true).
 			Foreground(lipgloss.Color("#FFFFFF")).
-			Background(lipgloss.Color("#DC2626")).
+			Background(crimsonBgFocus).
 			Padding(0, 1),
 		resetBtnDisabled: lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#64748B")).
-			Background(lipgloss.Color("#1E293B")).
+			Foreground(lipgloss.Color("#555555")).
+			Background(lipgloss.Color("#1B1B1B")).
 			Padding(0, 1),
 		filterBar: lipgloss.NewStyle().
 			Padding(0, 1),
@@ -103,59 +118,88 @@ func newTheme() theme {
 		modal: lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
 			BorderForeground(borderFocus).
-			Background(lipgloss.Color("#0F172A")).
+			Background(bgModal).
 			Padding(1, 2),
 		modalTitle: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(accentSoft),
+			Foreground(textBright),
 		sectionTitle: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(accentSoft),
+			Foreground(textBright),
 		statusBar: lipgloss.NewStyle().
 			Foreground(muted).
 			Padding(0, 1),
 		statusOK: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(green),
+			Foreground(sage),
 		statusErr: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(red),
+			Foreground(crimson),
 		selectedItem: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(lipgloss.Color("#FFFFFF")).
-			Background(lipgloss.Color("#312E81")),
+			Foreground(lipgloss.Color("#F0F0F0")).
+			Background(bgSelect),
 		normalItem: lipgloss.NewStyle().
 			Foreground(text),
 		dimText: lipgloss.NewStyle().
 			Foreground(muted),
-		barFill: lipgloss.NewStyle().
-			Foreground(accentSoft),
-		barEmpty: lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#334155")),
+		barFill:  barLow,
+		barLow:   barLow,
+		barMid:   barMid,
+		barHigh:  barHigh,
+		barEmpty: lipgloss.NewStyle().Foreground(lipgloss.Color("#2C2C2C")),
 		keyHint: lipgloss.NewStyle().
 			Bold(true).
-			Foreground(lipgloss.Color("#38BDF8")),
+			Foreground(accentSteel),
 		valueLabel: lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#E2E8F0")),
+			Foreground(lipgloss.Color("#D8D8D8")),
 	}
+}
+
+func (th theme) tableStyles() table.Styles {
+	ts := table.DefaultStyles()
+	ts.Header = ts.Header.
+		BorderStyle(lipgloss.NormalBorder()).
+		BorderForeground(lipgloss.Color("#3A3A3A")).
+		BorderBottom(true).
+		Bold(true).
+		Foreground(lipgloss.Color("#DCDCDC"))
+	ts.Cell = ts.Cell.
+		Foreground(lipgloss.Color("#CCCCCC"))
+	ts.Selected = ts.Selected.
+		Foreground(lipgloss.Color("#F0F0F0")).
+		Background(lipgloss.Color("#263038")).
+		Bold(true)
+	return ts
+}
+
+func (th theme) applyTextInputStyles(ti *textinput.Model) {
+	s := ti.Styles()
+	s.Focused.Prompt = lipgloss.NewStyle().Foreground(lipgloss.Color("#7C9CB0")).Bold(true)
+	s.Focused.Text = lipgloss.NewStyle().Foreground(lipgloss.Color("#ECECEC"))
+	s.Focused.Placeholder = lipgloss.NewStyle().Foreground(lipgloss.Color("#5E5E5E"))
+	s.Blurred.Prompt = lipgloss.NewStyle().Foreground(lipgloss.Color("#555555"))
+	s.Blurred.Text = lipgloss.NewStyle().Foreground(lipgloss.Color("#888888"))
+	s.Blurred.Placeholder = lipgloss.NewStyle().Foreground(lipgloss.Color("#5E5E5E"))
+	ti.SetStyles(s)
 }
 
 func levelStyle(l domain.Level) lipgloss.Style {
 	switch l {
 	case domain.LevelTrace:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#94A3B8"))
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#6E6E6E"))
 	case domain.LevelDebug:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#22D3EE"))
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#6D93A8"))
 	case domain.LevelInfo:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#22C55E"))
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#6C9E72"))
 	case domain.LevelWarn:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#FACC15")).Bold(true)
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#C9A252")).Bold(true)
 	case domain.LevelError:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#F87171")).Bold(true)
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#C45B5B")).Bold(true)
 	case domain.LevelFatal:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#FFFFFF")).Background(lipgloss.Color("#DC2626")).Bold(true)
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#F2F2F2")).Background(lipgloss.Color("#7A2626")).Bold(true)
 	default:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#CBD5E1"))
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#9A9A9A"))
 	}
 }
 

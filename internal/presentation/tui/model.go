@@ -106,18 +106,7 @@ func NewAppModel(cfg Config) AppModel {
 	t.KeyMap.HalfPageUp = key.NewBinding(key.WithKeys("ctrl+u"), key.WithHelp("ctrl+u", "½ page up"))
 	t.KeyMap.HalfPageDown = key.NewBinding(key.WithKeys("ctrl+d"), key.WithHelp("ctrl+d", "½ page down"))
 
-	ts := table.DefaultStyles()
-	ts.Header = ts.Header.
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(lipgloss.Color("#475569")).
-		BorderBottom(true).
-		Bold(true).
-		Foreground(lipgloss.Color("#A78BFA"))
-	ts.Selected = ts.Selected.
-		Foreground(lipgloss.Color("#FFFFFF")).
-		Background(lipgloss.Color("#312E81")).
-		Bold(true)
-	t.SetStyles(ts)
+	t.SetStyles(th.tableStyles())
 
 	vp := viewport.New(viewport.WithWidth(40), viewport.WithHeight(10))
 	vp.SoftWrap = true
@@ -125,10 +114,12 @@ func NewAppModel(cfg Config) AppModel {
 	ti := textinput.New()
 	ti.CharLimit = 512
 	ti.SetWidth(48)
+	th.applyTextInputStyles(&ti)
 
 	eti := textinput.New()
 	eti.CharLimit = 256
 	eti.SetWidth(40)
+	th.applyTextInputStyles(&eti)
 
 	m := AppModel{
 		allEntries:  cfg.Entries,
