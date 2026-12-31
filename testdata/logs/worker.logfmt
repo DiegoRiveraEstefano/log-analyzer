@@ -1,0 +1,6 @@
+time=2026-12-30T10:00:02Z level=INFO service=worker msg="job started" job_id=job-101 queue=emails attempt=1
+time=2026-12-30T10:00:08Z level=DEBUG service=worker msg="loading template" job_id=job-101 template="welcome_v2"
+time=2026-12-30T10:01:02Z level=WARN service=worker msg="smtp rate limit approaching" queue=emails remaining=12
+time=2026-12-30T10:01:30Z level=ERROR service=worker msg="job failed with timeout" job_id=job-102 queue=invoices attempt=3 latency_ms=3000
+time=2026-12-30T10:02:00Z level=INFO service=worker msg="job completed" job_id=job-101 queue=emails duration_ms=118
+time=2026-12-30T10:02:45Z level=TRACE service=worker msg="heartbeat tick" worker_id=w-01

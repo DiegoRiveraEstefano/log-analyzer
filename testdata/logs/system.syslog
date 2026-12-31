@@ -1,0 +1,5 @@
+<134>1 2026-12-30T10:00:15Z web-01 nginx 1234 ID47 - upstream connection established host=10.0.0.21
+<131>1 2026-12-30T10:01:20Z db-01 postgres 4512 ID99 - deadlock detected table=orders pid=4512
+<132>1 2026-12-30T10:02:05Z web-02 haproxy 2210 - - backend queue high queue_depth=84
+Dec 30 10:02:50 host-01 sshd[8821]: Failed password for invalid user admin from 203.0.113.7 port 54321
+Dec 30 10:03:10 host-01 systemd[1]: Started log-analyzer demo service.

@@ -1,0 +1,6 @@
+192.168.1.10 - alice [30/Dec/2026:10:00:10 +0000] "GET /api/v1/users HTTP/1.1" 200 2326 "https://app.example.com/" "Mozilla/5.0"
+192.168.1.11 - bob [30/Dec/2026:10:00:25 +0000] "POST /api/v1/login HTTP/1.1" 200 512 "-" "curl/8.6.0"
+192.168.1.12 - - [30/Dec/2026:10:01:05 +0000] "GET /api/v1/orders/42 HTTP/1.1" 404 128 "-" "Mozilla/5.0"
+192.168.1.10 - alice [30/Dec/2026:10:01:55 +0000] "POST /api/v1/checkout HTTP/1.1" 500 64 "https://app.example.com/cart" "Mozilla/5.0"
+10.0.0.5 - - [30/Dec/2026:10:02:15 +0000] "GET /healthz HTTP/1.1" 200 15 "-" "kube-probe/1.30"
+192.168.1.15 - carol [30/Dec/2026:10:03:05 +0000] "DELETE /api/v1/sessions HTTP/1.1" 502 256 "-" "Mozilla/5.0"

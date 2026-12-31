@@ -1,0 +1,6 @@
+2026-12-30 10:00:20 [INFO] Server listening on port=8080 env=prod
+2026-12-30 10:00:45 [DEBUG] Loaded configuration file="config.yaml" workers=4
+2026-12-30 10:01:15 WARN: High memory usage percent=89 host=node-01
+2026-12-30 10:01:50 [ERROR] Upstream request timeout service=billing host=node-01 latency_ms=5000
+2026-12-30 10:02:30 [INFO] Health check passed service=auth status=200
+2026-12-30 10:03:40 [ERROR] Unhandled panic recovered service=billing code=500

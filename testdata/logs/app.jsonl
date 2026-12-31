@@ -1,0 +1,7 @@
+{"timestamp":"2026-12-30T10:00:01Z","level":"INFO","service":"auth","msg":"user login succeeded","user":{"id":1001,"role":"admin"},"http":{"method":"POST","status":200},"latency_ms":24}
+{"timestamp":"2026-12-30T10:00:05Z","level":"DEBUG","service":"auth","msg":"token refreshed","user":{"id":1002,"role":"member"},"http":{"method":"POST","status":200},"latency_ms":11}
+{"timestamp":"2026-12-30T10:01:10Z","level":"WARN","service":"billing","msg":"retry scheduled after slow response","user":{"id":1003,"role":"member"},"http":{"method":"GET","status":429},"latency_ms":840}
+{"timestamp":"2026-12-30T10:01:45Z","level":"ERROR","service":"billing","msg":"payment gateway timeout","user":{"id":1003,"role":"member"},"http":{"method":"POST","status":504},"latency_ms":5012,"order_id":9876543210123}
+{"timestamp":"2026-12-30T10:02:12Z","level":"INFO","service":"catalog","msg":"cache hit","http":{"method":"GET","status":200},"latency_ms":3}
+{"timestamp":"2026-12-30T10:03:00Z","level":"FATAL","service":"auth","msg":"signing key missing from vault","env":"prod","region":"us-east-1"}
+{"timestamp":"2026-12-30T10:03:30Z","level":"ERROR","service":"catalog","msg":"database connection lost","db":"primary","retries":3,"http":{"method":"GET","status":500},"latency_ms":1200}
