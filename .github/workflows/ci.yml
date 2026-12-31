@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-test:
+    name: Format, Architecture, Vet & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check formatting (gofmt)
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files found:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Check Clean Architecture import boundaries
+        run: |
+          set -euo pipefail
+
+          echo "Checking internal/domain (stdlib only)..."
+          domain_bad=$(go list -f '{{range .Imports}}{{println .}}{{end}}' ./internal/domain/... | grep -E '(\.|^internal/)' | sort -u || true)
+          if [ -n "$domain_bad" ]; then
+            echo "Domain layer must only import stdlib packages. Found:"
+            echo "$domain_bad"
+            exit 1
+          fi
+
+          echo "Checking internal/usecase (stdlib + domain only)..."
+          usecase_bad=$(go list -f '{{range .Imports}}{{println .}}{{end}}' ./internal/usecase/... | grep -E '(internal/(infrastructure|presentation)|charm\.land/|github\.com/spf13/)' | sort -u || true)
+          if [ -n "$usecase_bad" ]; then
+            echo "Usecase layer violated dependency boundary. Found:"
+            echo "$usecase_bad"
+            exit 1
+          fi
+
+          echo "Checking internal/presentation (no infrastructure imports)..."
+          pres_bad=$(go list -f '{{range .Imports}}{{println .}}{{end}}' ./internal/presentation/... | grep -E 'internal/infrastructure' | sort -u || true)
+          if [ -n "$pres_bad" ]; then
+            echo "Presentation layer must not import infrastructure. Found:"
+            echo "$pres_bad"
+            exit 1
+          fi
+
+          echo "All architecture boundaries are clean."
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run tests with race detector and coverage
+        run: |
+          set -euo pipefail
+          go test -race -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out | tail -n 1
+
+  cross-compile:
+    name: Build (${{ matrix.goos }}/${{ matrix.goarch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            ext: ""
+          - goos: linux
+            goarch: arm64
+            ext: ""
+          - goos: darwin
+            goarch: amd64
+            ext: ""
+          - goos: darwin
+            goarch: arm64
+            ext: ""
+          - goos: windows
+            goarch: amd64
+            ext: ".exe"
+          - goos: windows
+            goarch: arm64
+            ext: ".exe"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build binary
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          EXT: ${{ matrix.ext }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          commit="${SHORT_SHA:0:7}"
+          build_date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          CGO_ENABLED=0 go build \
+            -trimpath \
+            -ldflags "-s -w -X main.version=ci -X main.commit=${commit} -X main.buildDate=${build_date}" \
+            -o "dist/log-analyzer-${GOOS}-${GOARCH}${EXT}" \
+            ./cmd/log-analyzer

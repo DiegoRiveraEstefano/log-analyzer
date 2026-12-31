@@ -1,0 +1,267 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "SemVer bump when version is not specified"
+        required: true
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      version:
+        description: "Explicit SemVer tag (e.g. v1.0.0); overrides bump"
+        required: false
+        type: string
+        default: ""
+      prerelease:
+        description: "Mark GitHub Release as pre-release"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Validate & Prepare Tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.tag.outputs.commit }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run vet and tests before tagging
+        run: |
+          set -euo pipefail
+          go vet ./...
+          go test -race ./...
+
+      - name: Resolve and push Git tag
+        id: tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_BUMP: ${{ inputs.bump }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          semver_re='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+
+          if [ "$EVENT_NAME" = "push" ]; then
+            tag="$REF_NAME"
+            if [[ ! "$tag" =~ $semver_re ]]; then
+              echo "Tag '$tag' does not match SemVer pattern vMAJOR.MINOR.PATCH[-prerelease]"
+              exit 1
+            fi
+            if [[ "$tag" == *-* ]]; then
+              is_prerelease="true"
+            else
+              is_prerelease="false"
+            fi
+          else
+            if [ -n "$INPUT_VERSION" ]; then
+              tag="$INPUT_VERSION"
+              if [[ ! "$tag" =~ $semver_re ]]; then
+                echo "Explicit version '$tag' does not match SemVer pattern vMAJOR.MINOR.PATCH[-prerelease]"
+                exit 1
+              fi
+            else
+              latest="$(git tag --list 'v*' --sort=-v:refname | head -n 1 || true)"
+              if [ -z "$latest" ]; then
+                latest="v0.0.0"
+              fi
+              base="${latest#v}"
+              base="${base%%-*}"
+              IFS='.' read -r major minor patch <<< "$base"
+              case "$INPUT_BUMP" in
+                major)
+                  major=$((major + 1))
+                  minor=0
+                  patch=0
+                  ;;
+                minor)
+                  minor=$((minor + 1))
+                  patch=0
+                  ;;
+                patch)
+                  patch=$((patch + 1))
+                  ;;
+                *)
+                  echo "Unsupported bump type: $INPUT_BUMP"
+                  exit 1
+                  ;;
+              esac
+              tag="v${major}.${minor}.${patch}"
+            fi
+
+            if git rev-parse "refs/tags/${tag}" >/dev/null 2>&1; then
+              echo "Tag '${tag}' already exists"
+              exit 1
+            fi
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$tag" -m "Release $tag"
+            git push origin "$tag"
+
+            if [ "$INPUT_PRERELEASE" = "true" ] || [[ "$tag" == *-* ]]; then
+              is_prerelease="true"
+            else
+              is_prerelease="false"
+            fi
+          fi
+
+          short_commit="${COMMIT_SHA:0:7}"
+          echo "Resolved release tag: $tag (commit $short_commit, prerelease=$is_prerelease)"
+          {
+            echo "tag=${tag}"
+            echo "commit=${short_commit}"
+            echo "prerelease=${is_prerelease}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.goos }}/${{ matrix.goarch }})
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            ext: ""
+            archive: tar.gz
+          - goos: linux
+            goarch: arm64
+            ext: ""
+            archive: tar.gz
+          - goos: darwin
+            goarch: amd64
+            ext: ""
+            archive: tar.gz
+          - goos: darwin
+            goarch: arm64
+            ext: ""
+            archive: tar.gz
+          - goos: windows
+            goarch: amd64
+            ext: ".exe"
+            archive: zip
+          - goos: windows
+            goarch: arm64
+            ext: ".exe"
+            archive: zip
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Cross-compile and package
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          EXT: ${{ matrix.ext }}
+          ARCHIVE: ${{ matrix.archive }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          set -euo pipefail
+          pkg_dir="pkg/log-analyzer_${TAG}_${GOOS}_${GOARCH}"
+          mkdir -p "$pkg_dir" dist
+          build_date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          bin_name="log-analyzer${EXT}"
+
+          CGO_ENABLED=0 go build \
+            -trimpath \
+            -ldflags "-s -w -X main.version=${TAG} -X main.commit=${COMMIT} -X main.buildDate=${build_date}" \
+            -o "${pkg_dir}/${bin_name}" \
+            ./cmd/log-analyzer
+
+          cp README.md LICENSE "$pkg_dir/"
+
+          archive_name="log-analyzer_${TAG}_${GOOS}_${GOARCH}.${ARCHIVE}"
+          if [ "$ARCHIVE" = "zip" ]; then
+            (cd pkg && zip -r "../dist/${archive_name}" "log-analyzer_${TAG}_${GOOS}_${GOARCH}")
+          else
+            tar -C pkg -czf "dist/${archive_name}" "log-analyzer_${TAG}_${GOOS}_${GOARCH}"
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/*
+          retention-days: 1
+
+  release:
+    name: Publish GitHub Release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum log-analyzer_* > checksums.txt)
+          cat dist/checksums.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          args=(
+            release create "$TAG"
+            --title "log-analyzer ${TAG}"
+            --generate-notes
+            --verify-tag
+          )
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh "${args[@]}" dist/*
