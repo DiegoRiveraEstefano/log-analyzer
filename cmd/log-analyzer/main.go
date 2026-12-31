@@ -13,6 +13,12 @@ import (
 	"github.com/DiegoRiveraEstefano/log-analyzer/internal/usecase"
 )
 
+var (
+	version   = "dev"
+	commit    = "none"
+	buildDate = "unknown"
+)
+
 func main() {
 	logParser := parser.NewCompositeParser()
 	logSource := source.NewFileSystemSource(logParser)
@@ -28,6 +34,11 @@ func main() {
 		FilterUC: filterUC,
 		FreqUC:   freqUC,
 		ExportUC: exportUC,
+		BuildInfo: cli.BuildInfo{
+			Version: version,
+			Commit:  commit,
+			Date:    buildDate,
+		},
 		LaunchTUI: func(
 			entries []domain.LogEntry,
 			sources []string,

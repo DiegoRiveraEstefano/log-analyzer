@@ -16,6 +16,29 @@ type TUILauncher func(
 	warnings []domain.LoadWarning,
 ) error
 
+// BuildInfo holds version metadata injected at link time via -ldflags.
+type BuildInfo struct {
+	Version string
+	Commit  string
+	Date    string
+}
+
+// String formats build metadata for --version and the version subcommand.
+func (b BuildInfo) String() string {
+	if b.Version == "" {
+		return "dev"
+	}
+	commit := b.Commit
+	if commit == "" {
+		commit = "none"
+	}
+	date := b.Date
+	if date == "" {
+		date = "unknown"
+	}
+	return fmt.Sprintf("%s (commit %s, built %s)", b.Version, commit, date)
+}
+
 // Dependencies holds the use cases and TUI callback injected into the CLI layer.
 type Dependencies struct {
 	LoadUC    *usecase.LoadUseCase
@@ -23,6 +46,7 @@ type Dependencies struct {
 	FreqUC    *usecase.FrequencyUseCase
 	ExportUC  *usecase.ExportUseCase
 	LaunchTUI TUILauncher
+	BuildInfo BuildInfo
 }
 
 // NewRootCmd constructs the root Cobra command and registers all subcommands.
@@ -36,6 +60,7 @@ func NewRootCmd(deps Dependencies) *cobra.Command {
 			"It auto-detects JSON, Logfmt, CLF/Combined, Syslog, and Plain formats,\n" +
 			"supports greppable regex and key=value filtering, frequency analysis, and multi-format export.",
 		Args:          cobra.ArbitraryArgs,
+		Version:       deps.BuildInfo.String(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -54,9 +79,22 @@ func NewRootCmd(deps Dependencies) *cobra.Command {
 		newStatsCmd(deps),
 		newInspectCmd(deps),
 		newExportCmd(deps),
+		newVersionCmd(deps.BuildInfo),
 	)
 
 	return rootCmd
+}
+
+func newVersionCmd(info BuildInfo) *cobra.Command {
+	return &cobra.Command{
+		Use:   "version",
+		Short: "Print build version metadata",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			_, err := fmt.Fprintf(cmd.OutOrStdout(), "log-analyzer %s\n", info.String())
+			return err
+		},
+	}
 }
 
 func runTUI(cmd *cobra.Command, deps Dependencies, args []string, flags *FilterFlags) error {

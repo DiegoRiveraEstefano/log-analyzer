@@ -94,3 +94,50 @@ func TestCLISearchStatsInspectExport(t *testing.T) {
 		t.Fatalf("expected export confirmation in stderr, got %q", stderr)
 	}
 }
+
+func TestCLIVersionAndInvertShorthand(t *testing.T) {
+	deps := testDeps(t)
+	deps.BuildInfo = BuildInfo{
+		Version: "v1.2.3",
+		Commit:  "abc1234",
+		Date:    "2026-12-31T12:00:00Z",
+	}
+
+	// Verify --version flag.
+	cmdFlag := NewRootCmd(deps)
+	var flagOut bytes.Buffer
+	cmdFlag.SetOut(&flagOut)
+	cmdFlag.SetErr(&flagOut)
+	cmdFlag.SetArgs([]string{"--version"})
+	if err := cmdFlag.Execute(); err != nil {
+		t.Fatalf("--version failed: %v", err)
+	}
+	if !strings.Contains(flagOut.String(), "v1.2.3 (commit abc1234, built 2026-12-31T12:00:00Z)") {
+		t.Fatalf("unexpected --version output: %q", flagOut.String())
+	}
+
+	// Verify version subcommand.
+	cmdSub := NewRootCmd(deps)
+	var subOut bytes.Buffer
+	cmdSub.SetOut(&subOut)
+	cmdSub.SetArgs([]string{"version"})
+	if err := cmdSub.Execute(); err != nil {
+		t.Fatalf("version subcommand failed: %v", err)
+	}
+	if !strings.Contains(subOut.String(), "log-analyzer v1.2.3 (commit abc1234, built 2026-12-31T12:00:00Z)") {
+		t.Fatalf("unexpected version subcommand output: %q", subOut.String())
+	}
+
+	// Verify -v still works as --invert-match without colliding with --version.
+	cmdInvert := NewRootCmd(deps)
+	var invOut bytes.Buffer
+	cmdInvert.SetOut(&invOut)
+	cmdInvert.SetIn(strings.NewReader("{\"level\":\"INFO\",\"msg\":\"keep\"}\n{\"level\":\"ERROR\",\"msg\":\"drop\"}\n"))
+	cmdInvert.SetArgs([]string{"search", "-", "--level", "ERROR", "-v", "-o", "raw"})
+	if err := cmdInvert.Execute(); err != nil {
+		t.Fatalf("search -v failed: %v", err)
+	}
+	if !strings.Contains(invOut.String(), "keep") || strings.Contains(invOut.String(), "drop") {
+		t.Fatalf("unexpected -v invert output: %q", invOut.String())
+	}
+}
